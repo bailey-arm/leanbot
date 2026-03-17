@@ -561,6 +561,7 @@ def print_library_status():
 async def generate_theorem_ideas(
     client: anthropic.AsyncAnthropic,
     existing_summary: str,
+    failed_summary: str,
     count: int = 1,
     topic: str | None = None,
 ) -> list[str]:
@@ -569,6 +570,13 @@ async def generate_theorem_ideas(
     if topic:
         topic_hint = f"Focus on theorems related to: {topic}\n"
 
+    failed_hint = ""
+    if failed_summary:
+        failed_hint = (
+            f"\nTheorems that were TOO HARD and could not be proved "
+            f"(do NOT suggest similar ones):\n{failed_summary}\n"
+        )
+
     response = await client.messages.create(
         model=MODEL,
         max_tokens=1000,
@@ -576,22 +584,30 @@ async def generate_theorem_ideas(
             {
                 "role": "user",
                 "content": (
-                    f"Suggest {count} interesting mathematical theorem(s) that can be "
-                    f"stated and proved in Lean 4 using ONLY the standard library "
-                    f"(no Mathlib). Each theorem should be expressible using basic types "
-                    f"like Nat, Int, List, Bool, Prop.\n\n"
+                    f"Suggest {count} mathematical theorem(s) that can be stated and "
+                    f"proved in Lean 4 using ONLY the standard library (no Mathlib).\n\n"
+                    f"IMPORTANT CONSTRAINTS:\n"
+                    f"- Theorems must be provable with basic tactics: simp, induction, "
+                    f"  omega, decide, rfl, exact, intro, cases, constructor, apply.\n"
+                    f"- Use only standard types: Nat, Int, Bool, List, Option, Prop.\n"
+                    f"- Avoid anything requiring division, modular arithmetic, or Finset.\n"
+                    f"- Good examples: properties of addition/multiplication, list operations "
+                    f"  (append, reverse, length, map, filter), boolean logic, basic "
+                    f"  existential/universal statements, function composition.\n"
+                    f"- Each theorem should be provable in ~1-5 lines of tactics.\n\n"
                     f"{topic_hint}"
-                    f"Already proved theorems (avoid duplicates):\n{existing_summary}\n\n"
+                    f"Already proved (avoid duplicates):\n{existing_summary}\n"
+                    f"{failed_hint}\n"
                     f"Output each theorem as a single line of natural language. "
-                    f"No numbering, no explanation. One theorem per line. "
-                    f"Keep them provable — not too trivial, not too hard. "
-                    f"Vary the difficulty and topics."
+                    f"No numbering, no explanation, no bullets. One theorem per line."
                 ),
             }
         ],
     )
     text = response.content[0].text.strip()
-    ideas = [line.strip() for line in text.split("\n") if line.strip()]
+    ideas = [line.strip().lstrip("0123456789.-) ") for line in text.split("\n") if line.strip()]
+    # Filter out empty lines after stripping
+    ideas = [i for i in ideas if i]
     return ideas[:count]
 
 
@@ -705,20 +721,32 @@ async def generate_library(count: int, topic: str | None = None):
 
     proved = 0
     failed = 0
+    failed_theorems = []
 
     for i in range(count):
         print(f"\n{BOLD}{'─' * 60}{RESET}")
-        print(f"  {BOLD}Theorem {i + 1}/{count}{RESET}  "
-              f"(proved: {GREEN}{proved}{RESET}, failed: {RED}{failed}{RESET})")
+        print(
+            f"  {BOLD}Theorem {i + 1}/{count}{RESET}  "
+            f"(proved: {GREEN}{proved}{RESET}, "
+            f"failed: {RED}{failed}{RESET})"
+        )
         print(f"{BOLD}{'─' * 60}{RESET}")
 
         # Generate a theorem idea
         existing = get_library_summary()
+        failed_summary = "\n".join(
+            f"- {t}" for t in failed_theorems
+        )
         print(f"  {DIM}Generating theorem idea...{RESET}")
-        ideas = await generate_theorem_ideas(client, existing, count=1, topic=topic)
+        ideas = await generate_theorem_ideas(
+            client, existing, failed_summary,
+            count=1, topic=topic,
+        )
 
         if not ideas:
-            print(f"  {RED}Failed to generate theorem idea, skipping{RESET}")
+            print(
+                f"  {RED}Failed to generate idea, skipping{RESET}"
+            )
             failed += 1
             continue
 
@@ -732,10 +760,13 @@ async def generate_library(count: int, topic: str | None = None):
             proved += 1
         else:
             failed += 1
+            failed_theorems.append(theorem_nl)
 
         # Small delay between theorems to avoid rate limits
         if i < count - 1:
-            print(f"\n  {DIM}Cooling down before next theorem...{RESET}")
+            print(
+                f"\n  {DIM}Cooling down before next theorem...{RESET}"
+            )
             await asyncio.sleep(3)
 
     # Final summary
