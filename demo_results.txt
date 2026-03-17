@@ -1,0 +1,163 @@
+================================================================================
+                    LEANBOT — Demo Results
+                    2026-03-17 20:12–20:35
+                    Model: claude-sonnet-4-20250514
+                    Agents: 3 (simp, induction, decide)
+                    Max attempts per agent: 10
+================================================================================
+
+
+────────────────────────────────────────────────────────────────────────────────
+  TEST 1: Basic arithmetic
+────────────────────────────────────────────────────────────────────────────────
+
+  Input:    "for all natural numbers n, zero plus n equals n"
+  Lean 4:   theorem zero_add (n : Nat) : 0 + n = n := by sorry
+  Result:   PROVED
+  Winner:   Agent 0 (simp) — attempt 1
+  Meetings: 0
+  Duration: ~2s
+
+  Proof:
+    theorem zero_add (n : Nat) : 0 + n = n := by
+      simp
+
+
+────────────────────────────────────────────────────────────────────────────────
+  TEST 2: List reverse involution
+────────────────────────────────────────────────────────────────────────────────
+
+  Input:    "the reverse of the reverse of a list equals the original list"
+  Lean 4:   theorem reverse_reverse (l : List α) : l.reverse.reverse = l := by sorry
+  Result:   PROVED
+  Winner:   Agent 2 (decide) — attempt 1
+  Meetings: 0
+  Duration: ~2s
+
+  Proof:
+    theorem reverse_reverse (l : List α) : l.reverse.reverse = l := by
+      induction l with
+      | nil => simp
+      | cons a l ih => simp [List.reverse_cons, ih]
+
+
+────────────────────────────────────────────────────────────────────────────────
+  TEST 3: Distributivity of multiplication over addition
+────────────────────────────────────────────────────────────────────────────────
+
+  Input:    "for all natural numbers a b c, a times (b plus c) equals
+             a times b plus a times c"
+  Lean 4:   theorem nat_mul_add_distrib (a b c : Nat) :
+               a * (b + c) = a * b + a * c := by sorry
+  Result:   PROVED
+  Winner:   Agent 0 (simp) — attempt 1
+  Meetings: 0
+  Duration: ~2s
+
+  Proof:
+    theorem nat_mul_add_distrib (a b c : Nat) :
+        a * (b + c) = a * b + a * c := by
+      simp [Nat.mul_add]
+
+
+────────────────────────────────────────────────────────────────────────────────
+  TEST 4: Existence of larger natural number
+────────────────────────────────────────────────────────────────────────────────
+
+  Input:    "there are infinitely many natural numbers, meaning for every
+             natural number n there exists a natural number m greater than n"
+  Lean 4:   theorem infinitely_many_naturals :
+               ∀ n : Nat, ∃ m : Nat, m > n := by sorry
+  Result:   PROVED
+  Winner:   Agent 0 (simp) — attempt 2
+  Meetings: 0
+  Duration: ~16s
+
+  Proof:
+    theorem infinitely_many_naturals : ∀ n : Nat, ∃ m : Nat, m > n := by
+      intro n
+      exists n + 1
+      exact Nat.lt_add_one n
+
+
+────────────────────────────────────────────────────────────────────────────────
+  TEST 5: Injective functions on Nat are bounded below by identity
+           *** MEETING MECHANISM TRIGGERED ***
+────────────────────────────────────────────────────────────────────────────────
+
+  Input:    "if a function f from natural numbers to natural numbers is
+             injective, then for all n, f(n) is greater than or equal to n"
+  Lean 4:   theorem injective_nat_func_ge_input (f : Nat → Nat)
+               (hf : Function.Injective f) : ∀ n, f n ≥ n := by sorry
+  Result:   NOT PROVED (all agents exhausted 10 attempts)
+  Winner:   none
+  Meetings: 7
+  Duration: ~4m 33s
+
+  Timeline:
+    20:31:04  All 3 agents start proof search
+    20:31:17  Agent 2 (decide)    — attempt 1 failed
+    20:31:21  Agent 0 (simp)      — attempt 1 failed
+    20:31:22  Agent 1 (induction) — attempt 1 failed
+    20:31:32  Agent 2 (decide)    — attempt 2 failed
+    20:31:35  Agent 1 (induction) — attempt 2 failed
+    20:31:38  Agent 0 (simp)      — attempt 2 failed
+    20:31:40  Agent 2 (decide)    — attempt 3 failed, STUCK
+    20:31:51  *** MEETING #1 — agents share state, insights injected ***
+    20:31:53  Agent 0 (simp)      — attempt 3 failed, STUCK
+    20:31:55  Agent 1 (induction) — attempt 3 failed
+    20:32:03  *** MEETING #2 ***
+    20:32:09  Agent 2 (decide)    — attempt 4 failed
+    20:32:11  Agent 1 (induction) — attempt 4 failed, STUCK
+    20:32:17  Agent 0 (simp)      — attempt 4 failed
+    20:32:21  *** MEETING #3 ***
+    20:32:26  Agent 2 (decide)    — attempt 5 failed
+    20:32:30  Agent 0 (simp)      — attempt 5 failed
+    20:32:36  Agent 1 (induction) — attempt 5 failed
+    20:32:41  Agent 2 (decide)    — attempt 6 failed, STUCK
+    20:32:45  Agent 0 (simp)      — attempt 6 failed
+    20:32:51  *** MEETING #4 ***
+    20:32:53  Agent 0 (simp)      — attempt 7 failed, STUCK
+    20:32:53  Agent 1 (induction) — attempt 6 failed
+    20:33:05  Agent 2 (decide)    — attempt 7 failed
+    20:33:16  *** MEETING #5 ***
+    20:33:23  Agent 1 (induction) — rate limited (429)
+    20:33:29  Agent 2 (decide)    — attempt 8 failed
+    20:33:47  Agent 2 (decide)    — attempt 9 failed, STUCK
+    20:33:58  *** MEETING #6 ***
+    20:34:10  Agent 0 (simp)      — attempt 8 failed
+    20:34:27  Agent 0 (simp)      — attempt 9 failed
+    20:34:43  Agent 2 (decide)    — exhausted all attempts
+    20:34:53  Agent 1 (induction) — attempt 9 failed, STUCK
+    20:34:54  Agent 0 (simp)      — attempt 10 failed, exhausted
+    20:35:22  *** MEETING #7 ***
+    20:35:37  Agent 1 (induction) — attempt 10 failed, exhausted
+
+  Notes:
+    - This theorem requires strong induction + a pigeonhole-style argument,
+      which is beyond what agents could construct with only the Lean 4
+      standard library (no Mathlib).
+    - 7 meetings were triggered as agents repeatedly hit the stuck threshold
+      (3 consecutive failures).
+    - Some attempts were lost to API rate limiting (429 errors) due to
+      growing conversation context from meeting injections.
+
+
+================================================================================
+  SUMMARY
+================================================================================
+
+  Total theorems attempted:  5
+  Proved:                    4/5 (80%)
+  Failed:                    1/5 (injective → bounded below)
+  Total meetings triggered:  7 (all on the hard theorem)
+
+  Strategy wins:
+    Agent 0 (simp):       3 wins  (tests 1, 3, 4)
+    Agent 1 (induction):  0 wins
+    Agent 2 (decide):     1 win   (test 2)
+
+  The meeting mechanism activates correctly when agents are stuck,
+  sharing cross-agent insights to redirect proof search strategies.
+
+================================================================================
